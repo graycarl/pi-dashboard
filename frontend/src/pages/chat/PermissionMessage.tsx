@@ -11,7 +11,7 @@ export default function PermissionMessage({ title, toolInput, showButtons, onApp
   const [expanded, setExpanded] = useState(false)
   const needsExpand = toolInput.length > EXPAND_THRESHOLD
   return (
-    <div className="bg-card border border-border border-l-[3px] border-l-warn rounded-md px-3.5 py-2.5 text-sm animate-scale-in">
+    <div className="bg-card border border-border border-l-[3px] border-l-warn rounded-md px-3.5 py-2.5 text-sm">
       {toolInput
         ? <><strong>Tool approval requested:</strong></>
         : <>{showButtons ? '📦 Running: ' : '🔧 '}<strong>{title}</strong>{showButtons ? ' wants to run' : ''}</>

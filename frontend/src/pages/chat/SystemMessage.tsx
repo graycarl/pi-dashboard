@@ -112,7 +112,7 @@ function EnsembleNotificationCard({ n }: { n: EnsembleNotif }) {
   }
 
   return (
-    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] font-mono animate-scale-in ${tone}`}>
+    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] font-mono ${tone}`}>
       <div className="flex items-start gap-2.5">
         <span className={`text-base leading-none mt-0.5 shrink-0 ${iconColor}`}>{icon}</span>
         <div className="flex-1 min-w-0">
@@ -232,7 +232,7 @@ const SystemMessage = memo(function SystemMessage({ content, meta }: Props) {
     const statusLabel = isSuccess ? 'completed' : isFail ? 'failed' : isStart ? 'started' : 'update'
 
     return (
-      <div className={`flex items-start gap-2.5 px-3.5 py-2.5 rounded-md border text-[13px] font-mono animate-scale-in ${colorClass}`}>
+      <div className={`flex items-start gap-2.5 px-3.5 py-2.5 rounded-md border text-[13px] font-mono ${colorClass}`}>
         <span className={`text-base leading-none mt-0.5 shrink-0 ${iconColorClass}`}>{icon}</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -259,7 +259,7 @@ const SystemMessage = memo(function SystemMessage({ content, meta }: Props) {
     const iconColor = isComplete ? 'text-ok' : isFail ? 'text-danger' : 'text-accent'
 
     return (
-      <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border text-[13px] font-mono animate-scale-in ${colorClass}`}>
+      <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border text-[13px] font-mono ${colorClass}`}>
         <span className={`text-base leading-none shrink-0 ${iconColor}`}>{icon}</span>
         <span className="text-text truncate">{text}</span>
       </div>
@@ -313,7 +313,7 @@ const SystemMessage = memo(function SystemMessage({ content, meta }: Props) {
   // Generic system/custom message — simple muted bar
   const text = content.replace(/^\[[^\]]*\]\s*/, '')
   return (
-    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border border-border bg-card text-[13px] text-muted font-mono animate-scale-in">
+    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border border-border bg-card text-[13px] text-muted font-mono">
       <span className="text-base leading-none shrink-0">ℹ</span>
       <span className="truncate">{text}</span>
     </div>
@@ -358,7 +358,7 @@ function SubagentResultCard({ content }: { content: string }) {
   }
 
   return (
-    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] animate-scale-in ${tone}`}>
+    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] ${tone}`}>
       <div className="flex items-center gap-2.5 font-mono">
         <span className={`text-base leading-none shrink-0 ${iconColor}`}>{icon}</span>
         <span className="font-semibold text-text">subagent</span>
@@ -413,7 +413,7 @@ function CollapsibleMarkdownCard({
                       'border-border bg-card'
 
   return (
-    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] animate-scale-in ${toneClass}`}>
+    <div className={`px-3.5 py-2.5 rounded-md border text-[13px] ${toneClass}`}>
       <button
         type="button"
         onClick={() => setOpen(v => !v)}

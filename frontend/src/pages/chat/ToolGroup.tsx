@@ -46,7 +46,7 @@ const ToolGroup = memo(function ToolGroup({ tools, renderTool }: ToolGroupProps)
     .join(', ')
 
   return (
-    <div className="animate-scale-in">
+    <div>
       <button
         className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] text-muted font-body bg-card border border-border rounded-md hover:text-text hover:border-border-strong transition-all cursor-pointer mb-0.5"
         onClick={() => setExpanded(!expanded)}

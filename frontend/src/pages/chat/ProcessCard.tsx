@@ -42,7 +42,7 @@ export default function ProcessCard({ meta }: Props) {
   })()
 
   return (
-    <div className="msg-content bg-card border border-border rounded-md animate-scale-in">
+    <div className="msg-content bg-card border border-border rounded-md">
       <button
         className="w-full flex items-center gap-2 px-3 py-2.5 text-[13px] font-mono bg-transparent border-none text-left hover:text-text transition-colors cursor-pointer"
         onClick={() => (result || listItems) && setExpanded(!expanded)}
