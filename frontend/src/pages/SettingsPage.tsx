@@ -76,7 +76,7 @@ function TextRow({ label, hint, value, onChange, placeholder, mono }: { label: s
         {hint && <div className="text-[12px] text-muted/60 mt-0.5">{hint}</div>}
       </div>
       <input
-        className={`w-64 bg-bg-elevated border border-border rounded-md px-2.5 py-1.5 text-[13px] text-text outline-none focus-ring transition-colors text-right ml-4 ${mono ? 'font-mono' : 'font-body'}`}
+        className={`w-40 sm:w-64 bg-bg-elevated border border-border rounded-md px-2.5 py-1.5 text-[13px] text-text outline-none focus-ring transition-colors text-right ml-4 ${mono ? 'font-mono' : 'font-body'}`}
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
@@ -966,7 +966,7 @@ function VaultTab() {
                 <div className="text-[12px] text-muted/60 mt-0.5">{hint}</div>
               </div>
               <input
-                className="w-48 bg-bg-elevated border border-border rounded-md px-2.5 py-1.5 text-[13px] font-mono text-text outline-none focus-ring transition-colors text-right"
+                className="w-32 sm:w-48 bg-bg-elevated border border-border rounded-md px-2.5 py-1.5 text-[13px] font-mono text-text outline-none focus-ring transition-colors text-right"
                 value={(config.vault.dirs as any)[key] || ''}
                 onChange={e => setConfig({ ...config, vault: { ...config.vault, dirs: { ...config.vault.dirs, [key]: e.target.value } } })}
                 onBlur={e => setDir(key, e.target.value.trim())}
@@ -1204,7 +1204,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Configure Pi Dashboard and TUI preferences" />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
         {/* Vertical grouped nav */}
         <nav className="hidden md:flex flex-col gap-4 w-[200px] shrink-0 overflow-y-auto border-r border-border px-3 py-4">
           {SETTINGS_GROUPS.map(({ group, tabs }) => (
