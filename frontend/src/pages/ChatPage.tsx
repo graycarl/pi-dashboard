@@ -1333,7 +1333,7 @@ export default function ChatPage() {
                 <button className="text-muted text-[12px] hover:text-text ml-auto" onClick={() => setPrefillHint(false)}>✕</button>
               </div>
             )}
-            <div className={`pidash-compose flex flex-row gap-2 items-end px-3 md:px-5 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] md:pb-3.5 bg-chrome transition-colors relative border-t-0 shadow-[0_-8px_24px_rgba(0,0,0,0.15)] md:border-t md:border-border md:shadow-none ${dragOver ? 'bg-accent-subtle' : ''}`}
+            <div className={`pidash-compose flex flex-row gap-2 items-end px-3 md:px-5 pt-2 md:pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom,0.625rem))] md:pb-3.5 bg-chrome transition-colors relative border-t-0 shadow-[0_-8px_24px_rgba(0,0,0,0.15)] md:border-t md:border-border md:shadow-none ${dragOver ? 'bg-accent-subtle' : ''}`}
               onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDragOver(true) }}
               onDragLeave={e => { if (e.currentTarget === e.target) setDragOver(false) }}
               onDrop={handleDrop}>
@@ -1446,7 +1446,7 @@ export default function ChatPage() {
                     ))}
                   </div>
                 )}
-                <textarea ref={inputRef} aria-label="Message input" className={`bg-bg-elevated border border-border rounded-lg px-4 py-3 text-text text-base md:text-sm font-body outline-none min-h-[44px] leading-normal transition-all focus-ring placeholder:text-muted overflow-hidden ${prefillHint ? 'resize-y max-h-[50vh]' : 'resize-none max-h-[140px]'} ${slotStopping ? 'opacity-40 pointer-events-none' : ''}`} placeholder={slotStopping ? 'Stopping…' : pendingImages.length > 0 ? 'Add a message about the image(s)…' : pendingFiles.length > 0 ? 'Add a message about the file(s)…' : 'Message Pi…'} rows={1} value={input}
+                <textarea ref={inputRef} aria-label="Message input" className={`bg-bg-elevated border border-border rounded-lg px-4 py-2 md:py-3 text-text text-base md:text-sm font-body outline-none min-h-[40px] md:min-h-[44px] leading-normal transition-all focus-ring placeholder:text-muted overflow-hidden ${prefillHint ? 'resize-y max-h-[50vh]' : 'resize-none max-h-[140px]'} ${slotStopping ? 'opacity-40 pointer-events-none' : ''}`} placeholder={slotStopping ? 'Stopping…' : pendingImages.length > 0 ? 'Add a message about the image(s)…' : pendingFiles.length > 0 ? 'Add a message about the file(s)…' : 'Message Pi…'} rows={1} value={input}
                 onPaste={handlePaste}
                 onDragOver={e => { e.preventDefault(); e.stopPropagation() }}
                 onDrop={handleDrop}
