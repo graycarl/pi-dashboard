@@ -23,7 +23,7 @@ import { usePanelState, detectFileType } from '../hooks/usePanelState'
 import { resolvePath } from '../utils/resolvePath'
 import { WsContext } from '../App'
 import { registerAction } from '../shortcuts'
-import { ChatFooter, AssistantMessage, ToolGroup, groupToolMessages, ThinkingBlock, ToolCallBlock, PermissionMessage, SystemMessage, SubagentDock } from './chat'
+import { ChatFooter, AssistantMessage, ToolGroup, groupToolMessages, ThinkingBlock, ToolCallBlock, PermissionMessage, SystemMessage, SubagentDock, ContextDonut } from './chat'
 import ChatSidebar from './ChatSidebar'
 
 import ChatSettings, { loadChatConfig, type ChatConfig } from './chat/ChatSettings'
@@ -1052,6 +1052,12 @@ export default function ChatPage() {
                   <TypewriterText className="text-sm font-semibold text-text font-body truncate" text={title} onDoubleClick={() => { setEditingHeader(true); setEditingTitle(title) }} />
                 )}
                 {!editingHeader && <span className="hidden md:inline text-[11px] text-muted cursor-pointer opacity-40 hover:opacity-100 hover:text-accent transition-all" title="Rename session" onClick={() => { setEditingHeader(true); setEditingTitle(title) }}>✏️</span>}
+                {/* Mobile-only: CWD basename + context-usage donut in the title bar. Desktop keeps these in the status-line footer / StatChipRail. */}
+                {!editingHeader && currentSlot?.cwd && <span className="md:hidden flex items-center gap-1 min-w-0 shrink-0" title={currentSlot.cwd}>
+                  <span className="text-muted/60 text-[13px] font-mono">·</span>
+                  <span className="text-[11px] text-muted font-mono truncate max-w-[28vw]">{currentSlot.cwd.replace(/\/+$/, '').split('/').pop() || currentSlot.cwd}</span>
+                </span>}
+                {!editingHeader && <span className="md:hidden flex items-center"><ContextDonut stats={tokenStats} contextUsage={contextUsage} /></span>}
                 {/* Model badge, cwd badge & context pill moved to the status-line footer above the composer (StatusLine.tsx). Mobile keeps a compact model button. */}
                 {currentSlot?.model && <button className="md:hidden px-2 py-0.5 rounded-md text-[11px] font-mono bg-bg-elevated border border-border text-muted shrink-0 cursor-pointer hover:border-accent hover:text-accent transition-colors max-w-[120px] truncate" title={currentSlot.model} onClick={() => setShowOverflowMenu(v => !v)}>{modelDisplay}</button>}
                 {/* cwd badge moved to status-line footer */}
@@ -1316,8 +1322,10 @@ export default function ChatPage() {
                 </button>
               </div>
             )}
-            {tokenStats && <StatChipRail stats={tokenStats} contextUsage={contextUsage} />}
-            <StatusLine slot={currentSlot} modelDisplay={modelDisplay} running={slotRunning} />
+            <div className="hidden md:block">
+              {tokenStats && <StatChipRail stats={tokenStats} contextUsage={contextUsage} />}
+              <StatusLine slot={currentSlot} modelDisplay={modelDisplay} running={slotRunning} />
+            </div>
             <SubagentDock />
             {prefillHint && (
               <div className="flex items-center gap-2 px-5 py-2 bg-accent/10 border-t border-accent/30">
