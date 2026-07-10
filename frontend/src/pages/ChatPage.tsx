@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo, useContext, lazy, Suspense, useLayoutEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo, useContext, lazy, Suspense } from 'react'
 
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -783,39 +783,6 @@ export default function ChatPage() {
   // Group consecutive tool messages for collapsible rendering
   const groupedMessages = useMemo(() => groupToolMessages(messages), [messages])
 
-  // Stable key for a grouped item — based on the underlying message index so
-  // it survives re-grouping and stays stable across renders.
-  const groupedItemKey = useCallback((item: typeof groupedMessages[number]): string => {
-    if (item.type === 'single') return `s-${item.index}`
-    return `g-${item.tools[0].index}`
-  }, [])
-
-  // Play the entrance animation ONLY for tail-appended new messages, not for
-  // items that re-mount as Virtuoso recycles them during fast scrolling. We
-  // compare the current grouped list against the previous one (captured via a
-  // ref updated in a layout effect) and mark only the newly-appended tail items.
-  const prevGroupedRef = useRef(groupedMessages)
-  const tailNewKeys = useMemo(() => {
-    const prev = prevGroupedRef.current
-    const next = groupedMessages
-    const keys = new Set<string>()
-    if (next.length > prev.length) {
-      const prevTailKey = prev.length > 0 ? groupedItemKey(prev[prev.length - 1]) : null
-      let startIdx = -1
-      if (!prevTailKey) {
-        startIdx = 0
-      } else {
-        const idx = next.findIndex(it => groupedItemKey(it) === prevTailKey)
-        if (idx >= 0) startIdx = idx + 1
-      }
-      if (startIdx >= 0) {
-        for (let i = startIdx; i < next.length; i++) keys.add(groupedItemKey(next[i]))
-      }
-    }
-    return keys
-  }, [groupedMessages, groupedItemKey])
-  useLayoutEffect(() => { prevGroupedRef.current = groupedMessages }, [groupedMessages])
-
   // Collect queued messages (with their absolute index) for the pills UI above the input
   const queuedMessages = useMemo(
     () => messages.map((m, idx) => ({ msg: m, idx })).filter(({ msg }) => msg.role === 'queued'),
@@ -1196,9 +1163,8 @@ export default function ChatPage() {
               itemContent={(_i, item) => {
                 // Add turn separator before user messages (except the first)
                 const isUserTurn = item.type === 'single' && item.message.role === 'user' && _i > 0
-                const isNew = tailNewKeys.has(groupedItemKey(item))
                 return (
-                  <div className={`px-5 py-2 ${isNew ? 'animate-scale-in' : ''}`}>
+                  <div className="px-5 py-2">
                     {isUserTurn && <div className="border-t border-border/40 mb-4 mt-2" />}
                     {item.type === 'group' ? (
                       <ToolGroup tools={item.tools} renderTool={renderMessage} />
