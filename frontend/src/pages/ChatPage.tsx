@@ -23,7 +23,7 @@ import { usePanelState, detectFileType } from '../hooks/usePanelState'
 import { resolvePath } from '../utils/resolvePath'
 import { WsContext } from '../App'
 import { registerAction } from '../shortcuts'
-import { ChatFooter, AssistantMessage, ToolGroup, groupToolMessages, ThinkingBlock, ToolCallBlock, PermissionMessage, SystemMessage, SubagentDock } from './chat'
+import { ChatFooter, AssistantMessage, ToolGroup, groupToolMessages, ThinkingBlock, ToolCallBlock, PermissionMessage, SystemMessage, SubagentDock, ContextDonut } from './chat'
 import ChatSidebar from './ChatSidebar'
 
 import ChatSettings, { loadChatConfig, type ChatConfig } from './chat/ChatSettings'
@@ -38,21 +38,6 @@ import MemoryFlash from './chat/MemoryFlash'
 import { StatusBarSlot } from '../plugins'
 import type { ChatMessage } from '../types'
 
-
-function stripMarkdownForSpeech(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, 'code block omitted')
-    .replace(/`[^`\n]+`/g, '')
-    .replace(/!\[.*?\]\(.*?\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*{1,2}([^*\n]+)\*{1,2}/g, '$1')
-    .replace(/_{1,2}([^_\n]+)_{1,2}/g, '$1')
-    .replace(/^\s*[-*+]\s/gm, '')
-    .replace(/^\s*\d+\.\s/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
 
 export default function ChatPage() {
   const dispatch = useAppDispatch()
@@ -106,69 +91,6 @@ export default function ChatPage() {
   const isNativeAndroid = navigator.userAgent.includes('PiDash-Android')
   const isNativeApp = isNativeIOS || isNativeAndroid
   const [showAttachMenu, setShowAttachMenu] = useState(false)
-  const [isListeningVoice, setIsListeningVoice] = useState(false)
-  // Spike: conversational voice mode (STT → send → TTS → STT loop)
-  const [voiceMode, setVoiceMode] = useState(false)
-  const voiceModeRef = useRef(false)
-  useEffect(() => { voiceModeRef.current = voiceMode }, [voiceMode])
-  const sendRef = useRef<(text?: string) => void>(() => {})
-  const voiceLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const voiceLongPressFired = useRef(false)
-  const voiceDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const handleVoiceInput = useCallback(() => {
-    if (isNativeIOS) {
-      // On native iOS, trigger speech via WebKit bridge if available
-      ;(window as any).webkit?.messageHandlers?.piSpeech?.postMessage({})
-      return
-    }
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    if (!SR) return
-    if (isListeningVoice) { setIsListeningVoice(false); return }
-    const recognition = new SR()
-    recognition.continuous = false
-    recognition.interimResults = true
-    recognition.lang = 'en-US'
-    setIsListeningVoice(true)
-    recognition.onresult = (e: any) => {
-      const transcript = Array.from(e.results).map((r: any) => r[0].transcript).join('')
-      setInput(transcript)
-    }
-    recognition.onend = () => setIsListeningVoice(false)
-    recognition.onerror = () => setIsListeningVoice(false)
-    recognition.start()
-  }, [isNativeIOS, isListeningVoice, setInput])
-
-  const handleVoicePressStart = useCallback((_e: React.TouchEvent | React.PointerEvent) => {
-    // No preventDefault — we need the click event to still fire for short taps
-    voiceLongPressFired.current = false
-    voiceLongPressTimer.current = setTimeout(() => {
-      voiceLongPressFired.current = true
-      voiceLongPressTimer.current = null
-      if (!voiceModeRef.current) {
-        setVoiceMode(true)
-        handleVoiceInput()
-      }
-    }, 500)
-  }, [handleVoiceInput])
-
-  const handleVoicePressEnd = useCallback(() => {
-    if (voiceLongPressTimer.current) {
-      clearTimeout(voiceLongPressTimer.current)
-      voiceLongPressTimer.current = null
-    }
-  }, [])
-
-  const handleVoiceClick = useCallback((_e: React.MouseEvent | React.TouchEvent) => {
-    if (voiceLongPressFired.current) { voiceLongPressFired.current = false; return }
-    if (voiceModeRef.current) {
-      setVoiceMode(false)
-      ;(window as any).webkit?.messageHandlers?.piSpeechStop?.postMessage({})
-      ;(window as any).webkit?.messageHandlers?.piSpeakStop?.postMessage({})
-    } else {
-      handleVoiceInput()
-    }
-  }, [handleVoiceInput])
   const [showOverflowMenu, setShowOverflowMenu] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [splitSlot, setSplitSlot] = useState<string | null>(null)
@@ -627,23 +549,6 @@ export default function ChatPage() {
     })
   }, [messages, activeSlot, slotRunning, isNativeIOS, slots, contextUsage])
 
-  // ── Spike: Voice mode (TTS → STT loop) ───────────────────────────────────
-  // When streaming ends and voice mode is on, speak the last assistant message.
-  // TTS: speak the last assistant message when a complete agent turn finishes.
-  // Use slotRunning (not isStreaming) — single clean true→false per turn, even with tool calls.
-  const prevRunningForTTSRef = useRef(false)
-  useEffect(() => {
-    const wasRunning = prevRunningForTTSRef.current
-    prevRunningForTTSRef.current = slotRunning
-    if (!wasRunning || slotRunning || !voiceMode || !isNativeIOS) return
-    const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant')
-    if (!lastAssistant?.content) return
-    const spoken = stripMarkdownForSpeech(lastAssistant.content)
-    if (spoken.trim()) {
-      ;(window as any).webkit?.messageHandlers?.piSpeak?.postMessage({ text: spoken })
-    }
-  }, [slotRunning, voiceMode, isNativeIOS, messages])
-
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items
     if (!items) return
@@ -705,36 +610,6 @@ export default function ChatPage() {
         } else {
           // For non-image files, add as pending file path placeholder
           setPendingFiles(prev => [...prev, { name: detail.name as string, path: detail.name as string }])
-        }
-      } else if (detail?.type === 'speech-start') {
-        setIsListeningVoice(true)
-      } else if (detail?.type === 'speech-result') {
-        const text = detail.text as string
-        setInput(text)
-        if (detail.final) {
-          // Recognizer delivered a clean final result
-          if (voiceDebounceTimer.current) { clearTimeout(voiceDebounceTimer.current); voiceDebounceTimer.current = null }
-          setIsListeningVoice(false)
-          if (voiceModeRef.current && text.trim()) {
-            setTimeout(() => sendRef.current(text), 100)
-          }
-        } else if (voiceModeRef.current && text.trim()) {
-          // Partial result — debounce: if recognizer never fires final, submit after 2s of silence
-          if (voiceDebounceTimer.current) clearTimeout(voiceDebounceTimer.current)
-          voiceDebounceTimer.current = setTimeout(() => {
-            voiceDebounceTimer.current = null
-            ;(window as any).webkit?.messageHandlers?.piSpeechStop?.postMessage({})
-            setIsListeningVoice(false)
-            sendRef.current(text)
-          }, 2000)
-        }
-      } else if (detail?.type === 'speech-stop') {
-        if (voiceDebounceTimer.current) { clearTimeout(voiceDebounceTimer.current); voiceDebounceTimer.current = null }
-        setIsListeningVoice(false)
-      } else if (detail?.type === 'speak-done') {
-        // Voice mode loop: TTS finished → restart STT automatically
-        if (voiceModeRef.current) {
-          ;(window as any).webkit?.messageHandlers?.piSpeech?.postMessage({})
         }
       } else if (detail?.type === 'open-sidebar') {
         setMobileSidebarOpen(true)
@@ -829,9 +704,6 @@ export default function ChatPage() {
     }
     inputRef.current?.focus()
   }, [input, pendingImages, pendingFiles, pendingModel, pendingCwd, activeSlot, slotRunning, dispatch, scrollBottom])
-
-  // Keep sendRef current so the pi-native event handler always calls the latest send
-  useEffect(() => { sendRef.current = send }, [send])
 
   const approve = useCallback(async (action: string) => {
     ;(window as any).webkit?.messageHandlers?.piHaptic?.postMessage({ style: 'medium' })
@@ -1052,6 +924,12 @@ export default function ChatPage() {
                   <TypewriterText className="text-sm font-semibold text-text font-body truncate" text={title} onDoubleClick={() => { setEditingHeader(true); setEditingTitle(title) }} />
                 )}
                 {!editingHeader && <span className="hidden md:inline text-[11px] text-muted cursor-pointer opacity-40 hover:opacity-100 hover:text-accent transition-all" title="Rename session" onClick={() => { setEditingHeader(true); setEditingTitle(title) }}>✏️</span>}
+                {/* Mobile-only: CWD basename + context-usage donut in the title bar. Desktop keeps these in the status-line footer / StatChipRail. */}
+                {!editingHeader && currentSlot?.cwd && <span className="md:hidden flex items-center gap-1 min-w-0 shrink-0" title={currentSlot.cwd}>
+                  <span className="text-muted/60 text-[13px] font-mono">·</span>
+                  <span className="text-[11px] text-muted font-mono truncate max-w-[28vw]">{currentSlot.cwd.replace(/\/+$/, '').split('/').pop() || currentSlot.cwd}</span>
+                </span>}
+                {!editingHeader && <span className="md:hidden flex items-center"><ContextDonut stats={tokenStats} contextUsage={contextUsage} /></span>}
                 {/* Model badge, cwd badge & context pill moved to the status-line footer above the composer (StatusLine.tsx). Mobile keeps a compact model button. */}
                 {currentSlot?.model && <button className="md:hidden px-2 py-0.5 rounded-md text-[11px] font-mono bg-bg-elevated border border-border text-muted shrink-0 cursor-pointer hover:border-accent hover:text-accent transition-colors max-w-[120px] truncate" title={currentSlot.model} onClick={() => setShowOverflowMenu(v => !v)}>{modelDisplay}</button>}
                 {/* cwd badge moved to status-line footer */}
@@ -1316,8 +1194,10 @@ export default function ChatPage() {
                 </button>
               </div>
             )}
-            {tokenStats && <StatChipRail stats={tokenStats} contextUsage={contextUsage} />}
-            <StatusLine slot={currentSlot} modelDisplay={modelDisplay} running={slotRunning} />
+            <div className="hidden md:block">
+              {tokenStats && <StatChipRail stats={tokenStats} contextUsage={contextUsage} />}
+              <StatusLine slot={currentSlot} modelDisplay={modelDisplay} running={slotRunning} />
+            </div>
             <SubagentDock />
             {prefillHint && (
               <div className="flex items-center gap-2 px-5 py-2 bg-accent/10 border-t border-accent/30">
@@ -1325,7 +1205,7 @@ export default function ChatPage() {
                 <button className="text-muted text-[12px] hover:text-text ml-auto" onClick={() => setPrefillHint(false)}>✕</button>
               </div>
             )}
-            <div className={`pidash-compose flex flex-row gap-2 items-end px-3 md:px-5 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] md:pb-3.5 bg-chrome transition-colors relative border-t-0 shadow-[0_-8px_24px_rgba(0,0,0,0.15)] md:border-t md:border-border md:shadow-none ${dragOver ? 'bg-accent-subtle' : ''}`}
+            <div className={`pidash-compose flex flex-row gap-2 items-end px-3 md:px-5 pt-2 md:pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom,0.625rem))] md:pb-3.5 bg-chrome transition-colors relative border-t-0 shadow-[0_-8px_24px_rgba(0,0,0,0.15)] md:border-t md:border-border md:shadow-none ${dragOver ? 'bg-accent-subtle' : ''}`}
               onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDragOver(true) }}
               onDragLeave={e => { if (e.currentTarget === e.target) setDragOver(false) }}
               onDrop={handleDrop}>
@@ -1369,40 +1249,6 @@ export default function ChatPage() {
                   </>
                 )}
               </div>
-              {/* Voice button — tap toggles voice mode on/off */}
-              <button
-                className={`flex w-[40px] h-[40px] rounded-full items-center justify-center shrink-0 cursor-pointer transition-all border select-none ${
-                  voiceMode
-                    ? 'bg-accent text-white border-accent'
-                    : isListeningVoice
-                      ? 'bg-danger text-white border-danger animate-pulse'
-                      : 'bg-bg-elevated border-border text-muted hover:text-text hover:border-border-strong'
-                }`}
-                onClick={handleVoiceClick}
-                onPointerDown={handleVoicePressStart}
-                onPointerUp={handleVoicePressEnd}
-                onPointerLeave={handleVoicePressEnd}
-                onTouchStart={handleVoicePressStart}
-                onTouchEnd={handleVoicePressEnd}
-                onTouchCancel={handleVoicePressEnd}
-                onContextMenu={e => e.preventDefault()}
-                title={voiceMode ? 'Voice mode on — tap to exit' : 'Tap: dictate  Hold: voice mode'}
-              >
-                {voiceMode && !isListeningVoice ? (
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-current fill-none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-                    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z" />
-                    <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-current fill-none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="2" width="6" height="12" rx="3" />
-                    <path d="M5 10a7 7 0 0 0 14 0" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
-                    <line x1="8" y1="22" x2="16" y2="22" />
-                  </svg>
-                )}
-              </button>
               <SlashCommandMenu input={input} anchorRef={inputRef as React.RefObject<HTMLElement>} open={slashMenuOpen} onSelect={cmd => { setInput(cmd); setSlashMenuOpen(false) }} onClose={() => setSlashMenuOpen(false)} />
               {pathMenuOpen && <PathCompleteMenu input={input} cursorPos={cursorPos} anchorRef={inputRef as React.RefObject<HTMLElement>} onComplete={(before, completed, after) => { const val = before + completed + after; setInput(val); setPathMenuOpen(true); setTimeout(() => { if (inputRef.current) { const pos = before.length + completed.length; inputRef.current.selectionStart = inputRef.current.selectionEnd = pos; setCursorPos(pos) } }, 0) }} onClose={() => setPathMenuOpen(false)} />}
               <div className="flex-1 flex flex-col gap-1.5">
@@ -1438,7 +1284,7 @@ export default function ChatPage() {
                     ))}
                   </div>
                 )}
-                <textarea ref={inputRef} aria-label="Message input" className={`bg-bg-elevated border border-border rounded-lg px-4 py-3 text-text text-base md:text-sm font-body outline-none min-h-[44px] leading-normal transition-all focus-ring placeholder:text-muted overflow-hidden ${prefillHint ? 'resize-y max-h-[50vh]' : 'resize-none max-h-[140px]'} ${slotStopping ? 'opacity-40 pointer-events-none' : ''}`} placeholder={slotStopping ? 'Stopping…' : pendingImages.length > 0 ? 'Add a message about the image(s)…' : pendingFiles.length > 0 ? 'Add a message about the file(s)…' : 'Message Pi…'} rows={1} value={input}
+                <textarea ref={inputRef} aria-label="Message input" className={`bg-bg-elevated border border-border rounded-lg px-4 py-2 md:py-3 text-text text-base md:text-sm font-body outline-none min-h-[40px] md:min-h-[44px] leading-normal transition-all focus-ring placeholder:text-muted overflow-hidden ${prefillHint ? 'resize-y max-h-[50vh]' : 'resize-none max-h-[140px]'} ${slotStopping ? 'opacity-40 pointer-events-none' : ''}`} placeholder={slotStopping ? 'Stopping…' : pendingImages.length > 0 ? 'Add a message about the image(s)…' : pendingFiles.length > 0 ? 'Add a message about the file(s)…' : 'Message Pi…'} rows={1} value={input}
                 onPaste={handlePaste}
                 onDragOver={e => { e.preventDefault(); e.stopPropagation() }}
                 onDrop={handleDrop}
