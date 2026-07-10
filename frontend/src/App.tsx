@@ -387,18 +387,17 @@ export default function App() {
       </main>
 
       {/* Mobile bottom tab bar — hidden when virtual keyboard is open */}
-      <nav className={`md:hidden flex justify-around items-center bg-bg border-t border-border px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] ${keyboardOpen || isNativeApp ? 'hidden' : ''}`}>
+      <nav className={`md:hidden flex justify-around items-center bg-bg border-t border-border px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom,0.375rem))] ${keyboardOpen || isNativeApp ? 'hidden' : ''}`}>
         {NAV_ITEMS.map(n => (
           <button
             key={n.id}
-            className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-full min-h-[44px] bg-transparent border-none cursor-pointer transition-colors ${activePath === n.path ? 'text-accent' : 'text-muted'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[36px] bg-transparent border-none cursor-pointer transition-colors ${activePath === n.path ? 'text-accent' : 'text-muted'}`}
             onClick={() => navigate(n.path)}
           >
             <span className="relative">
-              <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-current fill-none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">{n.icon}</svg>
+              <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] stroke-current fill-none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">{n.icon}</svg>
 
             </span>
-            <span className="text-[11px] font-medium">{n.label}</span>
           </button>
         ))}
       </nav>
