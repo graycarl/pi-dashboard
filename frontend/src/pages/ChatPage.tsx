@@ -8,7 +8,7 @@ import {
   loadOlderMessages, appendMessage,
   setSlotRunning, setSlotStopping, setPendingInput, clearResendQueued, promoteQueued,
 } from '../store/chatSlice'
-import { sseSlotTitle } from '../store/dashboardSlice'
+import { sseSlotTitle, clearSlotErrors } from '../store/dashboardSlice'
 import { api } from '../api/client'
 import { recordDirUsage, migratePinnedDirs } from '../store/dirFrequency'
 import TypewriterText from '../components/TypewriterText'
@@ -47,6 +47,7 @@ export default function ChatPage() {
   const slots = useAppSelector(s => s.dashboard.slots)
   const unreadSlots = useAppSelector(s => s.dashboard.unreadSlots)
   const refreshTrigger = useAppSelector(s => s.dashboard.refreshTrigger)
+  const slotErrors = useAppSelector(s => s.dashboard.slotErrors)
   const activeSlot = useAppSelector(s => s.chat.activeSlot)
   const messages = useAppSelector(s => s.chat.messages)
   const slotRunning = useAppSelector(s => s.chat.slotRunning)
@@ -997,11 +998,32 @@ export default function ChatPage() {
               <div className="md:hidden relative shrink-0 flex items-center gap-1.5">
                 {/* Connection status dot */}
                 <span className={`w-2 h-2 rounded-full shrink-0 ${connected ? 'bg-ok' : 'bg-danger'}`} title={connected ? 'Connected' : 'Offline'} />
-                <button className="bg-transparent border border-border text-muted rounded-md w-8 h-8 text-[16px] cursor-pointer hover:text-text hover:border-border-strong" onClick={() => setShowOverflowMenu(v => !v)}>⋯</button>
+                <button className="relative bg-transparent border border-border text-muted rounded-md w-8 h-8 text-[16px] cursor-pointer hover:text-text hover:border-border-strong" onClick={() => setShowOverflowMenu(v => !v)}>
+                  ⋯
+                  {slotErrors.length > 0 && <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 grid place-items-center bg-danger text-white text-[9px] font-bold rounded-full leading-none animate-scale-in">{slotErrors.length}</span>}
+                </button>
                 {showOverflowMenu && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setShowOverflowMenu(false)} />
                     <div className="absolute right-0 top-full mt-1 z-50 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[220px] max-h-[80vh] overflow-y-auto">
+                      {/* Session errors (surfaced here on mobile browser since the global topbar is collapsed) */}
+                      {slotErrors.length > 0 && (
+                        <>
+                          <div className="px-3 py-1.5 text-[11px] text-muted font-semibold uppercase tracking-wider flex items-center justify-between">
+                            <span>Errors</span>
+                            <button className="text-[11px] text-muted hover:text-danger cursor-pointer bg-transparent border-none" onClick={() => dispatch(clearSlotErrors())}>Clear</button>
+                          </div>
+                          <div className="px-3 pb-2 max-h-[160px] overflow-y-auto">
+                            {slotErrors.map((e, i) => (
+                              <div key={i} className="mb-1.5 p-1.5 bg-danger-subtle rounded-md border border-danger/20">
+                                <div className="text-[10px] text-muted font-mono mb-0.5">{new Date(e.ts).toLocaleTimeString()} — {e.slot}</div>
+                                <pre className="text-[11px] text-danger font-mono whitespace-pre-wrap break-words max-h-[60px] overflow-y-auto">{e.error}</pre>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="border-t border-border my-1" />
+                        </>
+                      )}
                       {/* Per-slot settings */}
                       {activeSlot && (
                         <>

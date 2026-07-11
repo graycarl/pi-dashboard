@@ -9,7 +9,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body,#root{height:100%}
   body{font:400 14px/1.55 var(--font-body);letter-spacing:-.02em;background:var(--bg);color:var(--text);
-    -webkit-font-smoothing:antialiased;overflow:hidden}
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow:hidden}
   ::selection{background:var(--accent-subtle);color:var(--text-strong)}
   .bg-accent::selection{background:rgba(255,255,255,.25);color:white}
   ::-webkit-scrollbar{width:6px;height:6px}
@@ -58,9 +58,10 @@ html.pi-dash-transparent .topbar-glass{
   backdrop-filter:blur(12px) saturate(1.4);
   -webkit-backdrop-filter:blur(12px) saturate(1.4)}
 
-/* ── Mobile system font ── */
+/* ── Mobile: system font + slightly smaller base scale ── */
 @media (max-width: 768px) {
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  html{font-size:15px}            /* rem-based sizes shrink ~6% (16→15) */
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px}
 }
 
 /* ── PWA / Electron standalone — pad for macOS traffic lights ── */

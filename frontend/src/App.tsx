@@ -92,6 +92,19 @@ export default function App() {
     return () => vv.removeEventListener('resize', check)
   }, [])
 
+  // Mobile browser (non-native, <768px): collapse the global topbar to reclaim
+  // vertical space. Connection state already shows in the chat header dot, and
+  // slot errors surface as a badge on the chat ⋯ menu. Native apps keep their
+  // own collapsed-topbar behaviour.
+  const [isMobileBrowser, setIsMobileBrowser] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const update = () => setIsMobileBrowser(!isNativeApp && mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [isNativeApp])
+
   useEffect(() => {
     dispatch(fetchSlots()); dispatch(fetchNotifications())
     // Fetch status immediately to sync YOLO state (WS status push is periodic)
@@ -178,10 +191,10 @@ export default function App() {
     <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} onToggleSidebar={toggleNav} />
     <SessionPicker open={sessionPickerOpen} onOpenChange={setSessionPickerOpen} />
     <ConnectionOverlay />
-    <div className={`pidash-root relative z-[1] h-[100dvh] grid ${isNativeApp ? 'grid-rows-[0px_1fr_auto]' : 'grid-rows-[52px_1fr_auto]'} md:grid-rows-[52px_1fr] grid-cols-[1fr] animate-rise overflow-hidden transition-[grid-template-columns] duration-[350ms] ease-in-out ${navCollapsed ? 'md:grid-cols-[56px_minmax(0,1fr)]' : 'md:grid-cols-[220px_minmax(0,1fr)]'}`}>
+    <div className={`pidash-root relative z-[1] h-[100dvh] grid ${isNativeApp || isMobileBrowser ? 'grid-rows-[0px_1fr_auto]' : 'grid-rows-[52px_1fr_auto]'} md:grid-rows-[52px_1fr] grid-cols-[1fr] animate-rise overflow-hidden transition-[grid-template-columns] duration-[350ms] ease-in-out ${navCollapsed ? 'md:grid-cols-[56px_minmax(0,1fr)]' : 'md:grid-cols-[220px_minmax(0,1fr)]'}`}>
 
       {/* Topbar */}
-      <header className={`pidash-topbar topbar-glass flex justify-between items-center px-3 md:px-5 pl-[max(0.75rem,env(safe-area-inset-left,0.75rem))] md:pl-[max(1.25rem,env(safe-area-inset-left,1.25rem))] z-40 standalone-pad md:col-span-2 ${isNativeApp ? 'h-0 overflow-hidden' : ''}`}>
+      <header className={`pidash-topbar topbar-glass flex justify-between items-center px-3 md:px-5 pl-[max(0.75rem,env(safe-area-inset-left,0.75rem))] md:pl-[max(1.25rem,env(safe-area-inset-left,1.25rem))] z-40 standalone-pad md:col-span-2 ${(isNativeApp || isMobileBrowser) ? 'h-0 overflow-hidden' : ''} ${isMobileBrowser ? '!border-b-0' : ''}`}>
         <div className="flex items-center gap-3">
           {/* Logo — hidden on mobile iOS to save space */}
           <div className={`flex items-center gap-2.5 opacity-100 w-40 transition-all duration-300 ease-in-out ${isNativeApp ? 'hidden md:flex' : ''}`}>
@@ -196,8 +209,8 @@ export default function App() {
             <span className={`font-mono text-[13px] ${isNativeApp ? 'hidden md:inline' : ''}`}>{connected ? 'OK' : 'Offline'}</span>
           </div>
           {/* Mobile nav menu — PiDash-iOS only (bottom nav hidden) */}
-          {/* Slot errors indicator */}
-          {slotErrors.length > 0 && (
+          {/* Slot errors indicator — hidden on mobile browser (topbar collapsed; shown via ChatPage ⋯ badge) */}
+          {!isMobileBrowser && slotErrors.length > 0 && (
             <div className="relative">
               <button
                 className="inline-flex items-center gap-1.5 px-2.5 py-[5px] rounded-full text-[13px] font-medium bg-danger-subtle border border-danger/30 text-danger cursor-pointer hover:border-danger hover:bg-danger/20 transition-all animate-scale-in"
