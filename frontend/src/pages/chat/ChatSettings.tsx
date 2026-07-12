@@ -66,10 +66,7 @@ export default function ChatSettings({ activeSlot, currentModel, currentThinking
         other.push(m)
       }
     }
-    // /api/models is already the dashboard's hard-filtered selector list.
-    // Keep enabledModels as an ordering hint only; don't hide returned models
-    // behind "Show all" when the backend selected them dynamically.
-    return { pinnedModels: [...pinned, ...other], otherModels: [] }
+    return { pinnedModels: pinned, otherModels: other }
   }, [models, enabledModels])
 
   // Auto-adjust thinking level when model changes (only if pi hasn't told us
@@ -118,7 +115,9 @@ export default function ChatSettings({ activeSlot, currentModel, currentThinking
               <span className="text-[12px] text-muted">Model</span>
               <select className="bg-bg-elevated border border-border rounded-md px-2 py-1.5 text-[13px] text-text outline-none cursor-pointer font-mono" value={currentModel || ''} onChange={e => handleModelChange(e.target.value)}>
                 {!currentModel && <option value="">—</option>}
-                {pinnedModels.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{`${m.provider} → ${m.name || m.id}`}</option>)}
+                <optgroup label="⭐ Enabled">
+                  {pinnedModels.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{`${m.provider} → ${m.name || m.id}`}</option>)}
+                </optgroup>
                 {showAllModels && otherModels.length > 0 && (
                   <optgroup label="All Models">
                     {otherModels.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{`${m.provider} → ${m.name || m.id}`}</option>)}

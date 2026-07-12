@@ -8,6 +8,7 @@ interface Model {
   name?: string | null
   provider: string
   contextWindow?: number
+  scoped?: boolean
 }
 
 interface Workspace {
@@ -253,9 +254,28 @@ export default function WelcomeView({
                   onChange={e => onSelectModel(e.target.value)}
                 >
                   <option value="">Default ({selectedModelInfo?.name || 'auto'})</option>
-                  {models.map(m => (
-                    <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{modelLabel(m)}</option>
-                  ))}
+                  {(() => {
+                    const scopedModels = models.filter(m => m.scoped)
+                    const otherModels = models.filter(m => !m.scoped)
+                    return (
+                      <>
+                        {scopedModels.length > 0 && (
+                          <optgroup label="⭐ Enabled">
+                            {scopedModels.map(m => (
+                              <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{modelLabel(m)}</option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {otherModels.length > 0 && (
+                          <optgroup label="All Models">
+                            {otherModels.map(m => (
+                              <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>{modelLabel(m)}</option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </>
+                    )
+                  })()}
                 </select>
               </div>
               <div className="flex flex-col gap-1 flex-1">

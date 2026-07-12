@@ -296,9 +296,11 @@ export function registerChatRoutes(deps: RouteDeps): void {
       // Prefer the compact dashboard model set when those models are available.
       // Otherwise fall back to honouring `disabledProviders` from pi settings.
       let disabled: string[] = []
+      let enabledModels: string[] = []
       try {
         const s = JSON.parse(readFileSync(join(os.homedir(), '.pi', 'agent', 'settings.json'), 'utf-8'))
         if (Array.isArray(s.disabledProviders)) disabled = s.disabledProviders
+        if (Array.isArray(s.enabledModels)) enabledModels = s.enabledModels
       } catch {}
       const preferred = preferredDashboardModels(models)
       const filtered = preferred.length > 0
@@ -306,7 +308,29 @@ export function registerChatRoutes(deps: RouteDeps): void {
         : disabled.length
           ? models.filter((m: any) => !disabled.includes(m.provider))
           : models
-      res.json({ models: filtered })
+
+      // Tag scoped (enabled) models and sort them first
+      if (enabledModels.length > 0) {
+        const isScoped = (m: any): boolean => {
+          const fullId = `${m.provider}/${m.id}`
+          for (const p of enabledModels) {
+            // Strip thinking-level suffix (e.g. ":high")
+            const clean = p.replace(/:(?:off|minimal|low|medium|high|xhigh)$/, '')
+            if (clean === fullId || clean === m.id) return true
+            if (clean.includes('*') || clean.includes('?')) {
+              const escaped = clean.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')
+              const re = new RegExp(`^${escaped}$`, 'i')
+              if (re.test(fullId) || re.test(m.id)) return true
+            }
+          }
+          return false
+        }
+        const result = filtered.map((m: any) => ({ ...m, scoped: isScoped(m) }))
+        result.sort((a: any, b: any) => (b.scoped ? 1 : 0) - (a.scoped ? 1 : 0))
+        res.json({ models: result })
+      } else {
+        res.json({ models: filtered })
+      }
     } catch (e: any) {
       res.json({ models: [], error: e.message })
     }
